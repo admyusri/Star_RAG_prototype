@@ -1,0 +1,27 @@
+flowchart LR
+  subgraph ETL["① Ingestion (ETL)"]
+    A[Discovery<br/>listing pages · sitemaps · seed URLs] --> B[Polite crawler<br/>robots.txt · rate limit · cache]
+    B --> C[Metadata extraction<br/>JSON-LD → meta → selectors<br/>title · date · author · section · body]
+    C --> D[Relevance filter<br/>Johor + election terms · dedup]
+    D --> E[(articles.jsonl<br/>prod: GCS + BigQuery)]
+  end
+  subgraph IDX["② Vector index creation"]
+    F[Chunker<br/>~220 words · sentence overlap<br/>contextual header] --> G[Vertex AI embeddings<br/>text-embedding-005 · 768-d]
+    G --> H[(Dense index<br/>prod: Vertex AI Vector Search)]
+    F --> I[(BM25 lexical index)]
+  end
+  subgraph Q["③ Real-time query orchestration"]
+    U[Reader<br/>Streamlit / CLI] --> GI{Input guardrails<br/>scope rules · injection · neutrality<br/>LLM classifier if unclear}
+    GI -->|in scope| R[Hybrid retrieval<br/>dense + BM25 → RRF]
+    R --> EG{Evidence gate<br/>named entity present?<br/>similarity}
+    EG -->|evidence ok| L[Gemini on Vertex AI<br/>grounded JSON · cite n]
+    L --> GO{Output guardrails<br/>citations · numeric grounding · neutrality<br/>1 repair → extractive fallback}
+    GO --> ANS[Answer + citations<br/>Title & Date]
+    GI -->|decline| DEC[Polite decline]
+    EG -->|no evidence| DEC
+  end
+  E --> F
+  H -.-> R
+  I -.-> R
+  ANS -.-> M[④ Monitoring & evaluation<br/>golden set · groundedness · refusal accuracy · bias parity]
+  DEC -.-> M

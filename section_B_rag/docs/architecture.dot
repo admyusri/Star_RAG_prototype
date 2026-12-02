@@ -1,0 +1,45 @@
+digraph RAG {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=13, bgcolor="white", pad=0.3, nodesep=0.28, ranksep=0.55, newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, color="#1F3A5F", fillcolor="#EEF3F8", penwidth=1.2];
+  edge  [color="#5E6472", arrowsize=0.7, fontname="Helvetica", fontsize=9];
+
+  subgraph cluster_etl {
+    label="① Ingestion (ETL) — batch + incremental"; style="rounded,filled"; fillcolor="#F7F9FB"; color="#9DB2C8"; fontcolor="#1F3A5F";
+    src  [label="Discovery\nlisting/tag pages · sitemaps\n· seed URL list"];
+    crawl[label="Polite crawler\nrobots.txt · rate limit\n· retries · HTML cache"];
+    ext  [label="Metadata extraction\nJSON-LD → meta tags → selectors\ntitle · date · author · section · body"];
+    rel  [label="Relevance filter\nJohor place + election terms\n· de-duplication"];
+    store[label="articles.jsonl\n(prod: GCS + BigQuery)", shape=cylinder, fillcolor="#FFFFFF"];
+    src -> crawl -> ext -> rel -> store;
+    {rank=same; src; crawl; ext; rel; store;}
+  }
+  subgraph cluster_idx {
+    label="② Vector index creation"; style="rounded,filled"; fillcolor="#F7F9FB"; color="#9DB2C8"; fontcolor="#1F3A5F";
+    chunk[label="Chunker\nparagraph-aware ~220 words\nsentence overlap · contextual header"];
+    emb  [label="Embeddings\nVertex AI text-embedding-005\nRETRIEVAL_DOCUMENT · 768-d"];
+    vidx [label="Dense vector index\n(prod: Vertex AI Vector Search)", shape=cylinder, fillcolor="#FFFFFF"];
+    bm25 [label="BM25 lexical index\nexact seats / names", shape=cylinder, fillcolor="#FFFFFF"];
+    chunk -> emb -> vidx; vidx -> bm25 [style=invis];
+    chunk -> bm25 [constraint=false];
+    {rank=same; chunk; emb; vidx; bm25;}
+  }
+  subgraph cluster_q {
+    label="③ Real-time query orchestration"; style="rounded,filled"; fillcolor="#FFF7F7"; color="#E3A3AD"; fontcolor="#8C1023";
+    user [label="Reader\nStreamlit UI / CLI", fillcolor="#FFFFFF"];
+    gin  [label="Input guardrails\nsanitise · scope rules ·\ninjection · neutrality\n→ LLM classifier if unclear", fillcolor="#FDE8EB", color="#C8102E"];
+    ret  [label="Hybrid retrieval\nquery embedding + BM25\n→ RRF fusion · ≤2 chunks/article"];
+    gate [label="Evidence gate\nnamed seat/person present?\nsimilarity threshold", fillcolor="#FDE8EB", color="#C8102E"];
+    llm  [label="Gemini (Vertex AI)\ngrounded JSON answer\ntemp 0.1 · cite [n]"];
+    gout [label="Output guardrails\ncitations valid · numbers grounded\n· neutrality → 1 repair →\nextractive fallback", fillcolor="#FDE8EB", color="#C8102E"];
+    ans  [label="Answer + citations\nArticle title & date (+ link)", fillcolor="#E8F5EE", color="#4C9F70"];
+    decl [label="Polite decline\nout of scope · other election ·\nopinion · no evidence", fillcolor="#FFFFFF", color="#C8102E", fontcolor="#8C1023"];
+    user -> gin -> ret -> gate -> llm -> gout -> ans;
+    {rank=same; user; gin; ret; gate; llm; gout; ans;}
+    gin -> decl [style=dashed, color="#C8102E", label="decline"];
+    gate -> decl [style=dashed, color="#C8102E", label="no evidence"];
+  }
+  store -> chunk [constraint=true];
+  vidx -> ret [style=dashed, label="top-k"]; bm25 -> ret [style=dashed];
+  mon [label="④ Monitoring & evaluation\ngolden set · groundedness · refusal accuracy ·\nparty-parity bias tests · editorial sampling", fillcolor="#FFF8E5", color="#E0A100"];
+  ans -> mon [style=dotted]; decl -> mon [style=dotted];
+}

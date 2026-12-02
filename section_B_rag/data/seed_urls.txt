@@ -1,0 +1,3 @@
+# One The Star article URL per line, e.g.
+# https://www.thestar.com.my/news/nation/2022/03/12/<article-slug>
+# Lines starting with # are ignored. URLs outside ELECTION_DATE_FROM..ELECTION_DATE_TO are skipped.
