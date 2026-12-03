@@ -1,9 +1,7 @@
-# The STAR Data Scientist Assessment Section B
-# Candidate Name: Muhammad Adam Bin Mohd Yusri
-# Johor State Election RAG/AI Solution
+# Johor State Election RAG — Ask The Star
 
 A Retrieval-Augmented Generation prototype that answers readers' questions about **The Star's coverage of the Johor state election**.
-It returns **grounded answers with citations (article title and date)** and answers related questions only by **politely decline** out-of-scope questions (sport, stock prices, other states' or countries' elections, voting advice) instead of hallucinating.
+It returns **grounded answers with citations (article title and date)** and **politely declines** out-of-scope questions (sport, stock prices, other states' or countries' elections, voting advice) instead of hallucinating.
 
 * Architecture and design rationale: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (diagram: `docs/architecture.png`, Mermaid: `docs/architecture.mmd`)
 * Stack: Python · Vertex AI (Gemini + text embeddings via `google-genai`) · hybrid dense + BM25 retrieval · Streamlit
@@ -25,10 +23,10 @@ gcloud services enable aiplatform.googleapis.com --project "$GOOGLE_CLOUD_PROJEC
 | `GOOGLE_CLOUD_PROJECT` | yes (Vertex mode) | — | Your GCP project ID |
 | `GOOGLE_CLOUD_LOCATION` | yes (Vertex mode) | `asia-southeast1` | Vertex AI region (use `us-central1` if a model isn't offered in your region) |
 | `LLM_PROVIDER` | no | `vertex` | `vertex` (Gemini) or `extractive` (offline, no LLM) |
-| `GEMINI_MODEL` | no | `gemini-2.5-flash` | Any Gemini model enabled for your project |
+| `GEMINI_MODEL` | no | `gemini-2.5-flash` | Any Gemini model enabled for your project; if it returns "not found", pick a current Flash model from Vertex AI Model Garden |
 | `EMBEDDING_PROVIDER` | no | `vertex` | `vertex` or `local` (offline TF-IDF/LSA, development only) |
 | `EMBEDDING_MODEL` / `EMBEDDING_DIM` | no | `text-embedding-005` / `768` | Embedding model and output size |
-| `ELECTION_DATE_FROM` / `ELECTION_DATE_TO` | no | `2022-01-01` / `2022-04-30` | Article date window (matched against `/YYYY/MM/DD/` in URLs) |
+| `ELECTION_DATE_FROM` / `ELECTION_DATE_TO` | no | `2026-05-01` / `2026-08-31` | Article date window around the July 2026 Johor state election (matched against `/YYYY/MM/DD/` in URLs) |
 | `STAR_LISTING_URLS` | one discovery source | — | Comma-separated tag/listing pages; `{page}` marks pagination |
 | `STAR_SITEMAP_URLS` | one discovery source | — | Comma-separated sitemap or sitemap-index URLs |
 | `STAR_SEED_URLS_FILE` | one discovery source | `data/seed_urls.txt` | One article URL per line (most robust) |
@@ -64,6 +62,17 @@ EMBEDDING_PROVIDER=local LLM_PROVIDER=extractive INDEX_DIR=index_demo streamlit 
 
 > The fixtures are **synthetic** (fictional seats, candidates and coalitions, titled `[SYNTHETIC]`). They exist only to exercise the pipeline offline and are not real reporting.
 
+### Run in Google Colab
+
+Open `colab_runner.ipynb` in Colab (*File → Upload notebook*), run the first cell and upload `section_B_rag.zip` when asked. The notebook then:
+1. installs the dependencies;
+2. takes your GCP project ID, or runs an offline demo with `OFFLINE_DEMO = True`;
+3. signs you in to Google Cloud with `google.colab.auth` (no service-account key or `gcloud` login needed);
+4. scrapes, indexes, asks the example questions, evaluates and runs the tests;
+5. opens a **Gradio** chat UI with a public link (Streamlit does not run cleanly inside Colab).
+
+The Gradio UI also runs locally: `python gradio_app.py`.
+
 ## 3. Tests
 
 ```bash
@@ -94,7 +103,9 @@ Offline evaluation on the 20-question golden set with the synthetic corpus: **10
 ## 5. Project structure
 
 ```
-app.py                      Streamlit UI
+app.py                      Streamlit UI (local)
+gradio_app.py               Gradio UI (Colab or local)
+colab_runner.ipynb          Google Colab notebook: setup → scrape → index → ask → evaluate → UI
 scripts/                    ingest.py · build_index.py · ask.py · evaluate.py
 src/johor_rag/
   config.py                 .env-driven settings

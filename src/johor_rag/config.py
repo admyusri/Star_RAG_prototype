@@ -40,8 +40,8 @@ class Settings:
     listing_urls: list[str] = field(default_factory=lambda: _list("STAR_LISTING_URLS"))
     seed_urls_file: str = field(default_factory=lambda: _env("STAR_SEED_URLS_FILE", "data/seed_urls.txt"))
     sitemap_urls: list[str] = field(default_factory=lambda: _list("STAR_SITEMAP_URLS"))
-    date_from: str = field(default_factory=lambda: _env("ELECTION_DATE_FROM", "2022-01-01"))
-    date_to: str = field(default_factory=lambda: _env("ELECTION_DATE_TO", "2022-04-30"))
+    date_from: str = field(default_factory=lambda: _env("ELECTION_DATE_FROM", "2026-05-01"))
+    date_to: str = field(default_factory=lambda: _env("ELECTION_DATE_TO", "2026-08-31"))
     max_listing_pages: int = field(default_factory=lambda: int(_env("MAX_LISTING_PAGES", "30")))
     request_delay_s: float = field(default_factory=lambda: float(_env("CRAWL_DELAY_SECONDS", "1.5")))
     user_agent: str = field(default_factory=lambda: _env(
