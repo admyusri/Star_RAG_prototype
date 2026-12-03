@@ -6,3 +6,6 @@ data/raw_html/
 index/
 eval/results.jsonl
 .pytest_cache/
+
+# Scraped content from The Star: keep local, never commit (see robots.txt terms)
+data/articles.jsonl

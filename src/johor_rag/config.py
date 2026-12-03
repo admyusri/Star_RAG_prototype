@@ -46,6 +46,9 @@ class Settings:
         "ST_QUERY_PREFIX", "Represent this sentence for searching relevant passages:"))   # bge's recommended query instruction
     hf_model: str = field(default_factory=lambda: _env("HF_MODEL", "Qwen/Qwen2.5-3B-Instruct"))
     hf_max_new_tokens: int = field(default_factory=lambda: int(_env("HF_MAX_NEW_TOKENS", "400")))
+    # Running an LLM without a GPU needs ~4 bytes/parameter of RAM (a 3B model ≈ 12 GB, all of free Colab's RAM), so CPU
+    # loading is refused unless explicitly allowed; when allowed, bfloat16 halves the memory.
+    hf_allow_cpu: bool = field(default_factory=lambda: _env("HF_ALLOW_CPU", "false").lower() in ("1", "true", "yes"))
 
     # --- Paths ---------------------------------------------------------------------------
     data_dir: Path = field(default_factory=lambda: Path(_env("DATA_DIR", "data")))

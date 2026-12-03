@@ -201,10 +201,20 @@ def tiny_llm_dir(tmp_path_factory):
     return d
 
 
+def test_open_model_refuses_cpu_loading_unless_allowed(tiny_llm_dir, monkeypatch):
+    import torch
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    L._HF_CACHE.clear()
+    with pytest.raises(RuntimeError, match="No GPU"):
+        L.HFLocalLLM(Settings(hf_model=str(tiny_llm_dir), hf_allow_cpu=False))
+
+
 def test_open_model_generates_is_cached_and_gibberish_falls_back_safely(built_pipeline, tiny_llm_dir):
-    s = Settings(hf_model=str(tiny_llm_dir), hf_max_new_tokens=6)
+    s = Settings(hf_model=str(tiny_llm_dir), hf_max_new_tokens=6, hf_allow_cpu=True)
     llm = L.HFLocalLLM(s)
     assert isinstance(llm._generate("system", "prompt words", 4), str)
+    import torch
+    assert next(llm.model.parameters()).dtype == torch.bfloat16      # CPU loads in half precision
     assert L.HFLocalLLM(s).model is llm.model                       # loaded once per process
     built_pipeline.llm = llm                                        # random weights → never valid JSON
     a = built_pipeline.ask("Who won the seat in Bukit Contoh in the Johor election?")

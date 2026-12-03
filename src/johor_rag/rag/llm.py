@@ -146,24 +146,34 @@ class HFLocalLLM:
         self.max_new_tokens = settings.hf_max_new_tokens
         self.name = f"hf:{self.model_name}"
         if self.model_name not in _HF_CACHE:               # load once per process; re-running a cell doesn't reload
-            _HF_CACHE[self.model_name] = self._load(self.model_name)
+            _HF_CACHE[self.model_name] = self._load(self.model_name, settings.hf_allow_cpu)
         self.tok, self.model = _HF_CACHE[self.model_name]
 
     @staticmethod
-    def _load(name: str):
+    def _load(name: str, allow_cpu: bool = False):
         import torch
+        import transformers
         from transformers import AutoModelForCausalLM, AutoTokenizer
         cuda = torch.cuda.is_available()
-        if not cuda:
-            log.warning("No GPU found: the open model runs on CPU and will be slow. In Colab: Runtime → Change runtime type → T4 GPU.")
-        dtype = torch.float16 if cuda else torch.float32
+        if not cuda and not allow_cpu:
+            raise RuntimeError(
+                "No GPU found. Loading an open model on the CPU needs far more memory than a free Colab session has "
+                "(a 3B model ≈ 12 GB), which crashes the runtime. In Colab use Runtime → Change runtime type → T4 GPU and "
+                "re-run from Step 1, or choose the Gemini API key mode. (Set HF_ALLOW_CPU=true to force CPU loading.)")
+        major, minor = (int(x) for x in transformers.__version__.split(".")[:2])
+        dtype_kw = "dtype" if (major, minor) >= (4, 56) else "torch_dtype"     # renamed in transformers 4.56
+        kwargs = {dtype_kw: torch.float16 if cuda else torch.bfloat16}         # half precision: half the memory
         tok = AutoTokenizer.from_pretrained(name)
-        try:
-            model = AutoModelForCausalLM.from_pretrained(name, dtype=dtype)
-        except TypeError:                                   # older transformers used `torch_dtype`
-            model = AutoModelForCausalLM.from_pretrained(name, torch_dtype=dtype)
-        model.to("cuda" if cuda else "cpu").eval()
-        return tok, model
+        if cuda:
+            try:      # stream weights straight onto the GPU, so system RAM never holds the whole model
+                model = AutoModelForCausalLM.from_pretrained(name, device_map="cuda", **kwargs)
+            except (ImportError, ValueError) as exc:        # `accelerate` missing: load, then move
+                log.warning("device_map unavailable (%s); loading via CPU first", exc)
+                model = AutoModelForCausalLM.from_pretrained(name, **kwargs).to("cuda")
+        else:
+            log.warning("Running %s on CPU in bfloat16: expect minutes per answer.", name)
+            model = AutoModelForCausalLM.from_pretrained(name, **kwargs)
+        return tok, model.eval()
 
     def _generate(self, system: str, prompt: str, max_new_tokens: int) -> str:
         import torch
