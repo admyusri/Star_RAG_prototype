@@ -16,7 +16,7 @@ digraph RAG {
   subgraph cluster_idx {
     label="② Vector index creation"; style="rounded,filled"; fillcolor="#F7F9FB"; color="#9DB2C8"; fontcolor="#1F3A5F";
     chunk[label="Chunker\nparagraph-aware ~220 words\nsentence overlap · contextual header"];
-    emb  [label="Embeddings\nVertex AI text-embedding-005\nRETRIEVAL_DOCUMENT · 768-d"];
+    emb  [label="Embeddings\nbge-small (open source, free)\nprod: Vertex AI text-embedding-005"];
     vidx [label="Dense vector index\n(prod: Vertex AI Vector Search)", shape=cylinder, fillcolor="#FFFFFF"];
     bm25 [label="BM25 lexical index\nexact seats / names", shape=cylinder, fillcolor="#FFFFFF"];
     chunk -> emb -> vidx; vidx -> bm25 [style=invis];
@@ -29,7 +29,7 @@ digraph RAG {
     gin  [label="Input guardrails\nsanitise · scope rules ·\ninjection · neutrality\n→ LLM classifier if unclear", fillcolor="#FDE8EB", color="#C8102E"];
     ret  [label="Hybrid retrieval\nquery embedding + BM25\n→ RRF fusion · ≤2 chunks/article"];
     gate [label="Evidence gate\nnamed seat/person present?\nsimilarity threshold", fillcolor="#FDE8EB", color="#C8102E"];
-    llm  [label="Gemini (Vertex AI)\ngrounded JSON answer\ntemp 0.1 · cite [n]"];
+    llm  [label="Gemini (free API key;\nprod: Vertex AI)\ngrounded JSON · cite [n]"];
     gout [label="Output guardrails\ncitations valid · numbers grounded\n· neutrality → 1 repair →\nextractive fallback", fillcolor="#FDE8EB", color="#C8102E"];
     ans  [label="Answer + citations\nArticle title & date (+ link)", fillcolor="#E8F5EE", color="#4C9F70"];
     decl [label="Polite decline\nout of scope · other election ·\nopinion · no evidence", fillcolor="#FFFFFF", color="#C8102E", fontcolor="#8C1023"];

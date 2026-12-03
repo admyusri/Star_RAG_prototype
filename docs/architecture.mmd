@@ -6,7 +6,7 @@ flowchart LR
     D --> E[(articles.jsonl<br/>prod: GCS + BigQuery)]
   end
   subgraph IDX["② Vector index creation"]
-    F[Chunker<br/>~220 words · sentence overlap<br/>contextual header] --> G[Vertex AI embeddings<br/>text-embedding-005 · 768-d]
+    F[Chunker<br/>~220 words · sentence overlap<br/>contextual header] --> G[Embeddings<br/>bge-small (free) · prod: Vertex AI]
     G --> H[(Dense index<br/>prod: Vertex AI Vector Search)]
     F --> I[(BM25 lexical index)]
   end
@@ -14,7 +14,7 @@ flowchart LR
     U[Reader<br/>Streamlit / CLI] --> GI{Input guardrails<br/>scope rules · injection · neutrality<br/>LLM classifier if unclear}
     GI -->|in scope| R[Hybrid retrieval<br/>dense + BM25 → RRF]
     R --> EG{Evidence gate<br/>named entity present?<br/>similarity}
-    EG -->|evidence ok| L[Gemini on Vertex AI<br/>grounded JSON · cite n]
+    EG -->|evidence ok| L[Gemini: free API key / Vertex AI<br/>grounded JSON · cite n]
     L --> GO{Output guardrails<br/>citations · numeric grounding · neutrality<br/>1 repair → extractive fallback}
     GO --> ANS[Answer + citations<br/>Title & Date]
     GI -->|decline| DEC[Polite decline]

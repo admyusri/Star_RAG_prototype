@@ -22,15 +22,30 @@ def _list(name: str, default: str = "") -> list[str]:
 
 @dataclass(frozen=True)
 class Settings:
-    # --- Google Cloud / Vertex AI ---------------------------------------------------------
+    # --- Model providers ---------------------------------------------------------------
+    # LLM_PROVIDER:       vertex (paid) | gemini_api (free tier, API key) | hf_local (open model, free) | extractive (no LLM)
+    # EMBEDDING_PROVIDER: vertex (paid) | gemini_api (free tier) | sentence_transformers (open model, free) | local (TF-IDF/LSA)
+    llm_provider: str = field(default_factory=lambda: _env("LLM_PROVIDER", "vertex"))
+    embedding_provider: str = field(default_factory=lambda: _env("EMBEDDING_PROVIDER", "vertex"))
+    gemini_model: str = field(default_factory=lambda: _env("GEMINI_MODEL", "gemini-2.5-flash"))
+
+    # --- Google Cloud / Vertex AI (paid; needs billing) -------------------------------------
     gcp_project: str = field(default_factory=lambda: _env("GOOGLE_CLOUD_PROJECT"))
     gcp_location: str = field(default_factory=lambda: _env("GOOGLE_CLOUD_LOCATION", "asia-southeast1"))
-    llm_provider: str = field(default_factory=lambda: _env("LLM_PROVIDER", "vertex"))              # vertex | extractive
-    gemini_model: str = field(default_factory=lambda: _env("GEMINI_MODEL", "gemini-2.5-flash"))
-    embedding_provider: str = field(default_factory=lambda: _env("EMBEDDING_PROVIDER", "vertex"))  # vertex | local
     embedding_model: str = field(default_factory=lambda: _env("EMBEDDING_MODEL", "text-embedding-005"))
     embedding_dim: int = field(default_factory=lambda: int(_env("EMBEDDING_DIM", "768")))
     embedding_batch_size: int = field(default_factory=lambda: int(_env("EMBEDDING_BATCH_SIZE", "50")))
+
+    # --- Gemini API via Google AI Studio (free tier; no billing) ----------------------------
+    gemini_api_key: str = field(default_factory=lambda: _env("GEMINI_API_KEY") or _env("GOOGLE_API_KEY"))
+    gemini_api_embedding_model: str = field(default_factory=lambda: _env("GEMINI_API_EMBEDDING_MODEL", "gemini-embedding-001"))
+
+    # --- Open-source models (free; run inside Colab or locally) -----------------------------
+    st_model: str = field(default_factory=lambda: _env("ST_MODEL", "BAAI/bge-small-en-v1.5"))
+    st_query_prefix: str = field(default_factory=lambda: _env(
+        "ST_QUERY_PREFIX", "Represent this sentence for searching relevant passages:"))   # bge's recommended query instruction
+    hf_model: str = field(default_factory=lambda: _env("HF_MODEL", "Qwen/Qwen2.5-3B-Instruct"))
+    hf_max_new_tokens: int = field(default_factory=lambda: int(_env("HF_MAX_NEW_TOKENS", "400")))
 
     # --- Paths ---------------------------------------------------------------------------
     data_dir: Path = field(default_factory=lambda: Path(_env("DATA_DIR", "data")))
@@ -68,7 +83,14 @@ class Settings:
             raise RuntimeError(
                 "GOOGLE_CLOUD_PROJECT is not set. Copy .env.example to .env and fill it in, then run "
                 "`gcloud auth application-default login`. Or run fully offline with "
-                "EMBEDDING_PROVIDER=local and LLM_PROVIDER=extractive.")
+                "EMBEDDING_PROVIDER=sentence_transformers with LLM_PROVIDER=gemini_api or hf_local (free).")
+
+    def require_gemini_key(self) -> str:
+        if not self.gemini_api_key:
+            raise RuntimeError(
+                "GEMINI_API_KEY is not set. Create a free key at https://aistudio.google.com (Get API key; no billing "
+                "needed) and set it as an environment variable, or as a Colab Secret named GEMINI_API_KEY.")
+        return self.gemini_api_key
 
 
 def get_settings() -> Settings:

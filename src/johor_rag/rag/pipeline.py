@@ -14,7 +14,8 @@ from .llm import ExtractiveLLM, make_llm
 from .retriever import HybridRetriever
 
 log = logging.getLogger(__name__)
-DEFAULT_MIN_DENSE = {"vertex": 0.50, "local": 0.25}
+# Evidence-gate similarity floor per embedding family (cosine scales differ by model; override with MIN_DENSE_SIMILARITY).
+DEFAULT_MIN_DENSE = {"vertex": 0.50, "gemini_api": 0.50, "sentence_transformers": 0.55, "st": 0.55, "local": 0.25}
 
 
 class RAGPipeline:
@@ -22,6 +23,11 @@ class RAGPipeline:
         self.s = settings or get_settings()
         self.store = store or VectorStore.load(self.s.index_dir)
         self.embedder = embedder or make_embedder(self.s, index_dir=self.s.index_dir)
+        built_with = self.store.manifest.get("embedder")
+        if built_with and built_with != self.embedder.name:
+            raise RuntimeError(f"The index in {self.s.index_dir}/ was built with '{built_with}', but the current settings give "
+                               f"'{self.embedder.name}'. Vectors from different models can't be compared: rebuild the index "
+                               "(python scripts/build_index.py) or point INDEX_DIR at a matching one.")
         self.llm = llm or make_llm(self.s)
         self.fallback = ExtractiveLLM()
         self.retriever = HybridRetriever(self.store, self.embedder, self.s.top_k, self.s.max_chunks_per_article)
@@ -73,8 +79,13 @@ class RAGPipeline:
         for attempt in range(2 if getattr(self.llm, "generative", False) else 1):
             try:
                 result = self.llm.answer(q, passages, feedback="; ".join(problems))
-            except Exception as exc:
-                trail.append(f"generation error: {exc.__class__.__name__}: {exc}")
+            except ValueError as exc:                     # badly formatted output (common with small open models): repair
+                problems = [f"your output was not valid JSON with keys answerable, answer, cited_passages ({exc})"]
+                trail.append(f"output checks (attempt {attempt + 1}): {problems}")
+                result = None
+                continue
+            except Exception as exc:                      # API/model outage: go straight to the extractive fallback
+                trail.append(f"generation error: {exc.__class__.__name__}: {str(exc)[:200]}")
                 result = None
                 break
             if not result.get("answerable"):

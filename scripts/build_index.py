@@ -1,7 +1,7 @@
 """Chunk articles and build the vector + BM25 index.
 
     python scripts/build_index.py                                   # full rebuild from data/articles.jsonl
-    python scripts/build_index.py --incremental                     # embed only articles not yet indexed (Vertex mode)
+    python scripts/build_index.py --incremental                     # embed only articles not yet indexed
     python scripts/build_index.py --articles tests/fixtures/sample_articles.jsonl   # offline demo on synthetic fixtures
 """
 import argparse
@@ -25,12 +25,16 @@ def build(articles_path: Path, incremental: bool = False) -> VectorStore:
         raise SystemExit(f"No articles in {articles_path}. Run scripts/ingest.py first (or pass --articles).")
     chunks = [c for a in articles for c in chunk_article(a, s.chunk_target_words, s.chunk_overlap_words)]
 
-    if incremental and s.embedding_provider == "vertex" and (s.index_dir / "manifest.json").exists():
-        store = VectorStore.load(s.index_dir)
+    store = None
+    if incremental and s.embedding_provider != "local" and (s.index_dir / "manifest.json").exists():
+        store, emb = VectorStore.load(s.index_dir), make_embedder(s)
+        if store.manifest.get("embedder") != emb.name:       # different model → vectors incompatible → full rebuild
+            print(f"Index was built with {store.manifest.get('embedder')}, now {emb.name}: rebuilding from scratch")
+            store = None
+    if store is not None:
         known = {c.chunk_id for c in store.chunks}
         new = [c for c in chunks if c.chunk_id not in known]
         if new:
-            emb = make_embedder(s)
             store.add(new, emb.embed_documents([c.embed_text for c in new]))
         print(f"Incremental update: +{len(new)} chunks")
     else:  # full rebuild (the local LSA embedder must be re-fitted on the whole corpus anyway)

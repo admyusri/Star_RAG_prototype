@@ -1,10 +1,12 @@
 # Core
-google-genai>=1.20          # Vertex AI: Gemini + text embeddings
+google-genai>=1.20          # Gemini + embeddings (Vertex AI or free AI Studio key)
 requests>=2.31
 beautifulsoup4>=4.12
 lxml>=5.0
 numpy>=1.26
 scikit-learn>=1.4           # offline LSA embedder (dev/test fallback)
+sentence-transformers>=3.0  # free open-source embeddings (pulls in torch + transformers)
+transformers>=4.44          # free open-source answer model (hf_local mode)
 python-dotenv>=1.0
 trafilatura>=1.9            # fallback main-text extraction
 # UI

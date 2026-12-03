@@ -13,7 +13,7 @@ flowchart LR
     D --> E[(articles.jsonl / GCS + BigQuery)]
   end
   subgraph IDX["② Vector index creation"]
-    F[Chunker ~220 words<br/>sentence overlap · contextual header] --> G[Vertex AI embeddings]
+    F[Chunker ~220 words<br/>sentence overlap · contextual header] --> G[Embeddings<br/>bge-small · prod: Vertex AI]
     G --> H[(Dense index / Vertex AI Vector Search)]
     F --> I[(BM25 lexical index)]
   end
@@ -21,7 +21,7 @@ flowchart LR
     U[Reader] --> GI{Input guardrails}
     GI -->|in scope| R[Hybrid retrieval: dense + BM25 → RRF]
     R --> EG{Evidence gate}
-    EG -->|ok| L[Gemini: grounded JSON, cite n]
+    EG -->|ok| L[Gemini: free API / Vertex AI<br/>grounded JSON, cite n]
     L --> GO{Output guardrails}
     GO --> ANS[Answer + citations: Title & Date]
     GI -->|decline| DEC[Polite decline]
@@ -43,10 +43,10 @@ flowchart LR
 | **Metadata extraction** | schema.org JSON-LD first, then OpenGraph/meta tags, then several body selectors, then `trafilatura` | JSON-LD (`headline`, `datePublished`, `author`, `articleSection`) is maintained for search engines and rarely breaks. Layered fallbacks survive redesigns |
 | **Relevance filter** | Keyword scoring needing a Johor place **and** a strong election term | Tag pages surface loosely related stories (Johor crime, other states' politics). Rules are transparent and tunable |
 | **Chunking** | Paragraph-aware, ~220 words, sentence-level overlap, **contextual header** (title, date, section) prepended before embedding | News paragraphs are natural semantic units. A line such as "He won by 1,200 votes" is unanswerable without its headline. Metadata travels with every chunk for citations |
-| **Embeddings** | Vertex AI `text-embedding-005` (768-d), asymmetric `RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY` | Strong English retrieval quality, batchable, low cost, same GCP project as the LLM. Swap to `gemini-embedding-001` via `.env` for heavier Malay content |
+| **Embeddings** | **Prototype:** open-source `BAAI/bge-small-en-v1.5` (384-d, sentence-transformers) with its query instruction. **Production:** Vertex AI `text-embedding-005` (768-d), asymmetric `RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY` | bge-small is free, ~130 MB, runs on CPU or Colab's GPU and ranks well on retrieval benchmarks for its size. Vertex adds managed scaling and a single GCP stack with the LLM; `gemini-embedding-001` suits heavier Malay content. One config switch (`EMBEDDING_PROVIDER`); each model gets its own index, and the app refuses to mix them |
 | **Vector store** | In-memory NumPy (exact cosine) + persisted files | Hundreds of articles mean a few thousand vectors: exact search takes ~1 ms, needs no infrastructure and is reproducible. The interface (`add`/`search`) maps directly onto Vertex AI Vector Search |
 | **Retrieval** | **Hybrid** dense + BM25 fused with Reciprocal Rank Fusion; ≤ 2 chunks per article | Election questions hinge on exact names (seats such as Pulai, candidates, parties) where BM25 excels; dense search handles paraphrase ("key issues" ≈ "cost of living"). RRF needs no score calibration |
-| **LLM** | Gemini Flash on Vertex AI, temperature 0.1, **JSON-schema output** `{answerable, answer, cited_passages}` | Fast and cheap for short grounded answers. Structured output makes the abstain decision and the citations machine-checkable |
+| **LLM** | **Prototype:** Gemini Flash via a free Google AI Studio API key (fallback: open-source Qwen 2.5 3B on Colab's free GPU). **Production:** the same Gemini Flash on Vertex AI. Temperature 0.1, **JSON-schema output** `{answerable, answer, cited_passages}` | Fast and cheap for short grounded answers. Structured output makes the abstain decision and the citations machine-checkable. The free tier was used because no billing account was available; moving to Vertex is a config change. Small open models format JSON less reliably, so output is parsed leniently, repaired once, then replaced by the extractive fallback |
 | **Guardrails** | 7 layers: sanitise → scope rules → LLM scope classifier (unclear only) → **evidence gate** → citation check → **numeric grounding** → neutrality; one repair attempt, then an extractive fallback | Cheap deterministic checks first, the LLM only where needed. The evidence gate stops the most dangerous failure, answering "Who won Pulai?" with *another* seat's result. Every decision is logged |
 | **UI** | Streamlit chat + CLI | Fast to demo. Sources show as *[n] Title — The Star, date* with links; an optional trace shows retrieval and guardrail decisions |
 
