@@ -1,13 +1,13 @@
-"""Polite crawler that discovers and downloads The Star's Johor election articles.
+"""Collects URLs from the seed list, listing pages or sitemaps. Keeps only dates inside the election window, checks robots.txt, waits between requests, retries on errors, caches pages, and removes duplicate headlines.
 
 Discovery sources (combine any of them via `.env`):
 * **Listing / tag pages** (`STAR_LISTING_URLS`): templates that may contain `{page}` for pagination.
 * **XML sitemaps** (`STAR_SITEMAP_URLS`): sitemap indexes are followed recursively.
-* **Seed file** (`STAR_SEED_URLS_FILE`): one article URL per line. This is the most robust option if listing pages are rendered
+* **Seed file** (`STAR_SEED_URLS_FILE`): one article URL per line. This is chosen option because listing pages are rendered
   client-side; export URLs from the site search or a news API and drop them here.
 
 Every candidate URL is filtered by the date embedded in The Star's article URLs (`/YYYY/MM/DD/slug`) before any fetch,
-then fetched once (cached on disk), extracted, relevance-filtered and de-duplicated.
+then fetched once, extracted, relevance-filtered and de-duplicated.
 Respect the publisher's robots.txt and terms of use. The crawler checks robots.txt, rate-limits itself, and identifies
 itself with a clear User-Agent.
 """
@@ -66,7 +66,7 @@ class StarCrawler:
         self._robots: Optional[urllib.robotparser.RobotFileParser] = None
         self._last_fetch = 0.0
 
-    # ------------------------------------------------------------------ fetching
+    # --- fetching ---
     def allowed(self, url: str) -> bool:
         if self._robots is None:
             self._robots = urllib.robotparser.RobotFileParser(f"https://{STAR_HOST}/robots.txt")
@@ -103,7 +103,7 @@ class StarCrawler:
             time.sleep(2 ** attempt)
         return None
 
-    # ------------------------------------------------------------------ discovery
+    # --- discovery ---
     def in_range(self, url: str) -> bool:
         d = url_date(url)
         return d is not None and self.date_from <= d <= self.date_to
@@ -129,7 +129,7 @@ class StarCrawler:
                 new = self.links_from_listing(html, url) - found
                 found |= new
                 log.info("Listing %s → %d new article links", url, len(new))
-                if page and not new:  # pagination exhausted
+                if page and not new:  
                     break
         return found
 
@@ -165,7 +165,7 @@ class StarCrawler:
         log.info("Discovered %d article URLs, %d inside %s → %s", len(urls), len(in_range), self.date_from, self.date_to)
         return in_range
 
-    # ------------------------------------------------------------------ end-to-end
+    # --- end-to-end ---
     def crawl(self, urls: Optional[Iterable[str]] = None) -> list[Article]:
         urls = list(urls) if urls is not None else self.discover()
         articles, seen_titles = [], set()
@@ -175,7 +175,7 @@ class StarCrawler:
             if art is None:
                 continue
             key = re.sub(r"\W+", " ", art.title.lower()).strip()
-            if key in seen_titles:                    # syndicated / re-published duplicates
+            if key in seen_titles:                    
                 continue
             if is_relevant(art):
                 seen_titles.add(key)
