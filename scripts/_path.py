@@ -1,4 +1,4 @@
-"""Make `src/` importable when scripts are run directly (no `pip install -e .` needed)."""
+"""Function: scripts can find the src/ code without installing it"""
 import sys
 from pathlib import Path
 
