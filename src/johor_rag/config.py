@@ -1,4 +1,5 @@
-"""Central, environment-driven configuration. Every setting can be overridden in `.env`."""
+"""Central, environment-driven configuration. Every setting can be overridden in `.env`.
+Reads every setting from the environment or .env: which models, the date window, the API key, retrieval sizes"""
 from __future__ import annotations
 
 import os
@@ -8,7 +9,7 @@ from pathlib import Path
 try:
     from dotenv import load_dotenv
     load_dotenv()
-except ImportError:  # python-dotenv is optional
+except ImportError:  
     pass
 
 
@@ -22,39 +23,39 @@ def _list(name: str, default: str = "") -> list[str]:
 
 @dataclass(frozen=True)
 class Settings:
-    # --- Model providers ---------------------------------------------------------------
+    # --- Model providers ---
     # LLM_PROVIDER:       vertex (paid) | gemini_api (free tier, API key) | hf_local (open model, free) | extractive (no LLM)
     # EMBEDDING_PROVIDER: vertex (paid) | gemini_api (free tier) | sentence_transformers (open model, free) | local (TF-IDF/LSA)
     llm_provider: str = field(default_factory=lambda: _env("LLM_PROVIDER", "vertex"))
     embedding_provider: str = field(default_factory=lambda: _env("EMBEDDING_PROVIDER", "vertex"))
     gemini_model: str = field(default_factory=lambda: _env("GEMINI_MODEL", "gemini-2.5-flash"))
 
-    # --- Google Cloud / Vertex AI (paid; needs billing) -------------------------------------
+    # --- Google Cloud / Vertex AI (paid; needs billing) ---
     gcp_project: str = field(default_factory=lambda: _env("GOOGLE_CLOUD_PROJECT"))
     gcp_location: str = field(default_factory=lambda: _env("GOOGLE_CLOUD_LOCATION", "asia-southeast1"))
     embedding_model: str = field(default_factory=lambda: _env("EMBEDDING_MODEL", "text-embedding-005"))
     embedding_dim: int = field(default_factory=lambda: int(_env("EMBEDDING_DIM", "768")))
     embedding_batch_size: int = field(default_factory=lambda: int(_env("EMBEDDING_BATCH_SIZE", "50")))
 
-    # --- Gemini API via Google AI Studio (free tier; no billing) ----------------------------
+    # --- Gemini API via Google AI Studio (free tier; no billing) ---
     gemini_api_key: str = field(default_factory=lambda: _env("GEMINI_API_KEY") or _env("GOOGLE_API_KEY"))
     gemini_api_embedding_model: str = field(default_factory=lambda: _env("GEMINI_API_EMBEDDING_MODEL", "gemini-embedding-001"))
 
-    # --- Open-source models (free; run inside Colab or locally) -----------------------------
+    # --- Open-source models (free; run inside Colab or locally) ---
     st_model: str = field(default_factory=lambda: _env("ST_MODEL", "BAAI/bge-small-en-v1.5"))
     st_query_prefix: str = field(default_factory=lambda: _env(
-        "ST_QUERY_PREFIX", "Represent this sentence for searching relevant passages:"))   # bge's recommended query instruction
+        "ST_QUERY_PREFIX", "Represent this sentence for searching relevant passages:"))  
     hf_model: str = field(default_factory=lambda: _env("HF_MODEL", "Qwen/Qwen2.5-3B-Instruct"))
     hf_max_new_tokens: int = field(default_factory=lambda: int(_env("HF_MAX_NEW_TOKENS", "400")))
-    # Running an LLM without a GPU needs ~4 bytes/parameter of RAM (a 3B model ≈ 12 GB, all of free Colab's RAM), so CPU
-    # loading is refused unless explicitly allowed; when allowed, bfloat16 halves the memory.
+    # Running an LLM without a GPU needs ~4 bytes/parameter of RAM, so CPU
+    # loading is refused unless explicitly allowed. When allowed, bfloat16 halves the memory.
     hf_allow_cpu: bool = field(default_factory=lambda: _env("HF_ALLOW_CPU", "false").lower() in ("1", "true", "yes"))
 
-    # --- Paths ---------------------------------------------------------------------------
+    # --- Paths ---
     data_dir: Path = field(default_factory=lambda: Path(_env("DATA_DIR", "data")))
     index_dir: Path = field(default_factory=lambda: Path(_env("INDEX_DIR", "index")))
 
-    # --- Crawler -------------------------------------------------------------------------
+    # --- Crawler ---
     listing_urls: list[str] = field(default_factory=lambda: _list("STAR_LISTING_URLS"))
     seed_urls_file: str = field(default_factory=lambda: _env("STAR_SEED_URLS_FILE", "data/seed_urls.txt"))
     sitemap_urls: list[str] = field(default_factory=lambda: _list("STAR_SITEMAP_URLS"))
@@ -65,12 +66,12 @@ class Settings:
     user_agent: str = field(default_factory=lambda: _env(
         "CRAWL_USER_AGENT", "JohorElectionRAG-Prototype/0.1 (research assessment; contact: you@example.com)"))
 
-    # --- Chunking / retrieval / guardrails -------------------------------------------------
+    # --- Chunking / retrieval / guardrails ---
     chunk_target_words: int = field(default_factory=lambda: int(_env("CHUNK_TARGET_WORDS", "220")))
     chunk_overlap_words: int = field(default_factory=lambda: int(_env("CHUNK_OVERLAP_WORDS", "40")))
     top_k: int = field(default_factory=lambda: int(_env("TOP_K", "6")))
     max_chunks_per_article: int = field(default_factory=lambda: int(_env("MAX_CHUNKS_PER_ARTICLE", "2")))
-    min_dense_similarity: float = field(default_factory=lambda: float(_env("MIN_DENSE_SIMILARITY", "0") or 0))  # 0 → provider default
+    min_dense_similarity: float = field(default_factory=lambda: float(_env("MIN_DENSE_SIMILARITY", "0") or 0))  
     max_query_chars: int = field(default_factory=lambda: int(_env("MAX_QUERY_CHARS", "500")))
 
     @property
