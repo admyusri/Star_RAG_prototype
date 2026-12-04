@@ -1,6 +1,6 @@
-"""Hybrid retrieval: dense vectors + BM25, fused with Reciprocal Rank Fusion (RRF).
+"""Hybrid search: dense vectors + BM25, fused with Reciprocal Rank Fusion (RRF). Combines vector and keyword rankings, keeping at most 2 chunks per article
 
-Dense retrieval captures meaning ("key issues raised in the campaign" ≈ "cost of living, flood mitigation"); BM25 nails exact
+Dense retrieval captures meaning ("key issues raised in the campaign" ≈ "cost of living, flood mitigation") while BM25 nails exact
 names ("Pulai", a candidate's name, "Undi18") that embeddings can blur. RRF combines the two rankings without needing to
 calibrate their score scales. A per-article cap keeps one long article from crowding out other sources.
 """
