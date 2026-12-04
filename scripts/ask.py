@@ -1,4 +1,4 @@
-"""Command-line chatbot.
+"""Command-line chatbot. ask one question, or chat interactively.
 
     python scripts/ask.py "Who won the seat in Pulai?"
     python scripts/ask.py --debug "What were the key issues raised in the Johor campaign?"
