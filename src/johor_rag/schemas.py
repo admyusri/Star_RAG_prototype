@@ -1,4 +1,4 @@
-"""Plain dataclasses shared by every stage of the pipeline."""
+"""Defines the data shapes passed between stages."""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
@@ -10,10 +10,10 @@ from typing import Optional
 class Article:
     url: str
     title: str
-    published_at: str                 # ISO-8601 string (kept as text so JSONL round-trips losslessly)
+    published_at: str                 
     author: str
     section: str
-    body: list[str]                   # cleaned paragraphs, in order
+    body: list[str]                  
     updated_at: Optional[str] = None
     summary: Optional[str] = None
     source: str = "The Star"
@@ -49,9 +49,9 @@ class Chunk:
     published_date: str
     author: str
     section: str
-    position: int                     # chunk order within the article
-    text: str                         # what the reader sees and the LLM quotes from
-    embed_text: str                   # text + contextual header (title/date/section): what is embedded
+    position: int                    
+    text: str                        
+    embed_text: str                   
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -64,7 +64,7 @@ class Chunk:
 @dataclass
 class RetrievedChunk:
     chunk: Chunk
-    score: float                      # fused (RRF) score
+    score: float                     
     dense_similarity: float
     lexical_score: float
 
@@ -84,9 +84,9 @@ class Citation:
 
 @dataclass
 class Answer:
-    status: str                       # answered | out_of_scope | no_context | refused | error
+    status: str                      
     text: str
     citations: list[Citation] = field(default_factory=list)
     retrieved: list[RetrievedChunk] = field(default_factory=list)
     guardrail_log: list[str] = field(default_factory=list)
-    mode: str = ""                    # which LLM/embedding backend produced it
+    mode: str = ""                   
