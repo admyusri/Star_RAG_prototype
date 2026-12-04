@@ -1,4 +1,4 @@
-"""Evaluate scope handling, groundedness and (optionally) retrieval against a labelled question set.
+"""Runs the 20 labelled questions in eval/golden_set.jsonl. Reports how often in-scope questions were answered and out-of-scope ones declined.
 
     python scripts/evaluate.py --golden eval/golden_set.jsonl
 
