@@ -1,13 +1,13 @@
 """Domain vocabulary for the Johor state election, shared by the ingestion relevance filter and the scope guardrail.
 
-Keep these lists editable and auditable, rather than buried in prompts. In production, extend `JOHOR_PLACES` with the full,
+These lists are kept editable and auditable. In production, need to extend JOHOR_PLACES with the full,
 official list of Johor's state (DUN) and parliamentary constituencies from the Election Commission (SPR) gazette.
 """
 from __future__ import annotations
 
 import re
 
-# Districts, major towns and well-known constituency names in Johor (non-exhaustive; extend from the SPR gazette).
+# Districts, major towns and well-known constituency names in Johor 
 JOHOR_PLACES = [
     "johor", "johore", "johor bahru", "jb", "iskandar puteri", "nusajaya", "pasir gudang", "kulai", "kulaijaya", "pontian",
     "batu pahat", "muar", "tangkak", "ledang", "segamat", "kluang", "kota tinggi", "mersing", "pengerang", "skudai", "tebrau",
@@ -23,7 +23,7 @@ ELECTION_STRONG = [
     "assemblymen", "state assembly", "campaign", "campaigning", "manifesto", "nomination", "turnout", "election commission",
     "spr", "menteri besar", "polling", "early voting", "postal vote", "incumbent", "undi18", "hustings", "ceramah",
 ]
-# Weak signals: election-flavoured but also common in sport/business ("won", "results", "majority").
+# Weak signals: election-oriented but also common in sport/business ("won", "results", "majority").
 ELECTION_WEAK = ["seat", "seats", "majority", "contest", "contested", "won", "win", "wins", "defeated", "results", "result", "political"]
 ELECTION_TERMS = ELECTION_STRONG + ELECTION_WEAK
 
@@ -42,7 +42,7 @@ OTHER_ELECTIONS = [
     "singapore election", "indonesia election", "thai election", "uk election", "american election",
 ]
 
-# Clear off-topic signals (only used when there is NO election signal in the question).
+# Clear off-topic signals (will be used when there is NO election signal in the question).
 OFF_TOPIC = [
     "football", "badminton", "harimau malaya", "jdt", "match", "goal", "league", "world cup", "olympic", "olympics", "f1",
     "golf", "tennis", "sukma", "stock", "stocks", "share price", "shares", "klci", "bursa", "dividend", "crypto", "bitcoin",
