@@ -2,7 +2,7 @@
 
     python scripts/ask.py "Who won the seat in Pulai?"
     python scripts/ask.py --debug "What were the key issues raised in the Johor campaign?"
-    python scripts/ask.py            # interactive mode
+    python scripts/ask.py            
 """
 import argparse
 import textwrap
