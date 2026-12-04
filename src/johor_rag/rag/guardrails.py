@@ -4,9 +4,9 @@ INPUT   1. sanitise (length, control characters)          → refuse empty / ove
         2. rule-based scope check (domain vocabulary)     → fast decline of clear out-of-scope, other-election,
                                                              opinion-seeking and prompt-injection requests
         3. LLM scope classifier (only for unclear cases)  → catches paraphrases that keyword rules miss
-RETRIEVAL 4. evidence gate                                → decline when nothing relevant was retrieved ("I don't know"
+AFTER RETRIEVAL 4. evidence gate                                → decline when nothing relevant was retrieved ("I don't know"
                                                              beats a hallucinated answer)
-OUTPUT  5. citation check   → every [n] must refer to a provided passage; answers must cite something
+OUTPUT (AFTER GENERATION)  5. citation check   → every [n] must refer to a provided passage, answers must cite something
         6. numeric grounding → every number ≥ 10 in the answer must appear in a cited passage (catches invented vote counts)
         7. neutrality check → no first-/second-person advice or opinion
 """
