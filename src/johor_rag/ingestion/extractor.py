@@ -1,9 +1,9 @@
-"""Turn a raw article HTML page into a clean `Article` with metadata (title, publish date, author, section).
+"""Turn a raw article HTML page into a clean Article with metadata (title, publish date, author, section).
 
 Strategy, from most to least reliable:
 1. schema.org JSON-LD (`NewsArticle`), which news sites publish for search engines and which changes rarely.
 2. OpenGraph / article meta tags.
-3. Visible-page selectors for the body text (several candidates, so a CSS redesign degrades gracefully).
+3. Visible-page selectors for the body text.
 4. `trafilatura` generic main-text extraction as the last resort (optional dependency).
 """
 from __future__ import annotations
