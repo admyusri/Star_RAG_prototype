@@ -29,5 +29,5 @@ def is_relevant(article: Article, min_score: float = MIN_SCORE) -> bool:
     article.relevance_score = relevance_score(article)
     text = article.title + " " + " ".join(article.body[:4])
     has_johor = bool(find(RE_JOHOR, text))
-    has_election = bool(find(RE_ELECTION_STRONG, text))     # "Johor" alone is not enough (sport, crime, weather...)
+    has_election = bool(find(RE_ELECTION_STRONG, text))     
     return has_johor and has_election and article.relevance_score >= min_score
