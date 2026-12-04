@@ -1,12 +1,11 @@
-"""Crawl The Star → extract → relevance-filter → data/articles.jsonl
+"""Finds article URLs, downloads each page, extracts title, date, author, section and text, keeps only Johor-election articles, and saves them to data/articles.jsonl. It will only adds new articles (append)
 
-    python scripts/ingest.py                       # discover from .env sources (seed file, listing pages, sitemaps)
-    python scripts/ingest.py --append              # incremental: only add URLs not already stored (election night)
+    python scripts/ingest.py                               
 """
 import argparse
 import logging
 
-import _path  # noqa: F401
+import _path  
 from johor_rag.config import get_settings
 from johor_rag.ingestion.crawler import StarCrawler, save_articles
 
