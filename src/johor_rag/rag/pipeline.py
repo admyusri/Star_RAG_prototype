@@ -1,4 +1,5 @@
-"""End-to-end question answering: guardrails → hybrid retrieval → grounded generation → output checks → citations."""
+"""End-to-end question answering: guardrails → hybrid retrieval → grounded generation → output checks → citations.
+Runs each question through all the stages in order. Repairs a badly formatted answer once, then falls back to copied sentences if needed, and numbers the citations"""
 from __future__ import annotations
 
 import logging
@@ -14,7 +15,7 @@ from .llm import ExtractiveLLM, make_llm
 from .retriever import HybridRetriever
 
 log = logging.getLogger(__name__)
-# Evidence-gate similarity floor per embedding family (cosine scales differ by model; override with MIN_DENSE_SIMILARITY).
+
 DEFAULT_MIN_DENSE = {"vertex": 0.50, "gemini_api": 0.50, "sentence_transformers": 0.55, "st": 0.55, "local": 0.25}
 
 
@@ -41,7 +42,7 @@ class RAGPipeline:
         trail: list[str] = []
         q = G.sanitise(question, self.s.max_query_chars)
 
-        # ---- 1-3. input guardrails ------------------------------------------------------------
+        # ---- 1-3. input guardrails ---
         d = G.rule_scope(q)
         trail.append(f"scope[rules]: {d.label} ({d.reason})")
         if d.label == "empty":
@@ -53,7 +54,7 @@ class RAGPipeline:
         if d.label == "unclear":
             try:
                 verdict = self.llm.classify_scope(q)
-            except Exception as exc:  # classifier outage must not take the service down
+            except Exception as exc:  
                 verdict = None
                 trail.append(f"scope[llm]: unavailable ({exc.__class__.__name__}), deferring to evidence gate")
             if verdict:
@@ -64,7 +65,7 @@ class RAGPipeline:
                     return self._decline("out_of_scope", "other_election" if verdict["label"] == "other_election" else "out_of_scope", trail)
                 d = G.ScopeDecision("in_scope", "LLM classifier", "llm")
 
-        # ---- 4. retrieval + evidence gate --------------------------------------------------------
+        # ---- 4. retrieval + evidence gate ---
         retrieved = self.retriever.retrieve(q)
         ok, why = G.evidence_gate(q, retrieved, self.min_dense, d.label)
         trail.append(f"evidence gate: {'pass' if ok else 'fail'} ({why})")
@@ -74,17 +75,19 @@ class RAGPipeline:
         passages = [{"ref": i + 1, "title": r.chunk.title, "date": r.chunk.published_date, "section": r.chunk.section,
                      "text": r.chunk.text} for i, r in enumerate(retrieved)]
 
-        # ---- 5-7. grounded generation + output checks (one repair attempt, then safe fallback) ---------------
+        # ---- 5-7. grounded generation + output checks (one repair attempt, then safe fallback) ---
         result, problems = None, []
         for attempt in range(2 if getattr(self.llm, "generative", False) else 1):
             try:
                 result = self.llm.answer(q, passages, feedback="; ".join(problems))
-            except ValueError as exc:                     # badly formatted output (common with small open models): repair
+            except ValueError as exc:                     
+                # badly formatted output (common with small open models): repair
                 problems = [f"your output was not valid JSON with keys answerable, answer, cited_passages ({exc})"]
                 trail.append(f"output checks (attempt {attempt + 1}): {problems}")
                 result = None
                 continue
-            except Exception as exc:                      # API/model outage: go straight to the extractive fallback
+            except Exception as exc:                      
+                # API/model outage: go straight to the extractive fallback
                 trail.append(f"generation error: {exc.__class__.__name__}: {str(exc)[:200]}")
                 result = None
                 break
